@@ -12,6 +12,13 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
+@InfoClase(
+    nombre = "Generator",
+    autor = "Tu Nombre",
+    descripcion = "Generador de documentación Markdown basado en reflexión y anotaciones.",
+    version = "1.0",
+    esSubclase = false
+)
 public class Generator {
 
     /**
@@ -21,11 +28,19 @@ public class Generator {
      * @param sourceFilePath  ruta del archivo .java fuente (para obtener números de línea)
      * @param outputFilePath  ruta donde se guardará el archivo .md resultante
      */
+    @InfoMetodo(
+        parametros = {"Class<?> clase", "String sourceFilePath", "String outputFilePath"},
+        tipoRetorno = "void",
+        descripcion = "Genera un .md inspeccionando la clase con reflexión (campos/métodos/constructores y sus anotaciones).",
+        modificadores = {"public", "static"}
+    )
     public static void generarMarkdownParaClase(Class<?> clase, String sourceFilePath, String outputFilePath) {
         StringBuilder md = new StringBuilder();
         List<String> lineasFuente = leerLineasFuente(sourceFilePath);
 
+        // Reflexión: lee la anotación de nivel clase si existe
         InfoClase infoClase = clase.getAnnotation(InfoClase.class);
+        // Reflexión: inspecciona fields/methods/constructors declarados
         List<PropiedadDoc> propiedades = extraerPropiedades(clase, lineasFuente);
         List<MetodoDoc> metodos = extraerMetodos(clase, lineasFuente);
 
@@ -144,6 +159,7 @@ public class Generator {
     // Extrae las propiedades (campos) de la clase
     private static List<PropiedadDoc> extraerPropiedades(Class<?> clase, List<String> lineasFuente) {
         List<PropiedadDoc> propiedades = new ArrayList<>();
+        // Reflexión: enumerar campos declarados, incluyendo privados
         for (Field field : clase.getDeclaredFields()) {
             InfoAtributo info = field.getAnnotation(InfoAtributo.class);
             String desc = (info != null) ? info.descripcion() : "";
@@ -167,6 +183,7 @@ public class Generator {
         List<MetodoDoc> metodos = new ArrayList<>();
 
         // Métodos declarados
+        // Reflexión: enumerar métodos declarados, incluyendo privados
         for (Method method : clase.getDeclaredMethods()) {
             InfoMetodo info = method.getAnnotation(InfoMetodo.class);
             int linea = buscarLineaMetodo(lineasFuente, method.getName());

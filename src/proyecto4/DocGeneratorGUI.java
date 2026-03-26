@@ -4,14 +4,39 @@ import java.awt.event.ActionEvent;
 
 import java.util.List;
 
+@InfoClase(
+    nombre = "DocGeneratorGUI",
+    autor = "Tu Nombre",
+    descripcion = "Interfaz gráfica para generar documentación Markdown usando reflexión.",
+    version = "1.0",
+    esSubclase = false
+)
 public class DocGeneratorGUI extends JFrame {
 
+    @InfoAtributo(tipo = "JTextField", descripcion = "Campo del nombre de clase", modificadores = {"private"})
     private JTextField classNameField;
+
+    @InfoAtributo(tipo = "JTextField", descripcion = "Campo de ruta del archivo fuente", modificadores = {"private"})
     private JTextField sourcePathField;
+
+    @InfoAtributo(tipo = "JTextField", descripcion = "Campo de ruta del archivo de salida", modificadores = {"private"})
     private JTextField outputPathField;
+
+    @InfoAtributo(tipo = "JTextArea", descripcion = "Área de logs del proceso", modificadores = {"private"})
     private JTextArea logArea;
+
+    @InfoAtributo(tipo = "JButton", descripcion = "Botón para generar documentación", modificadores = {"private"})
     private JButton generateButton;
 
+    private static final String DEFAULT_PACKAGE = "proyecto4";
+
+    @InfoMetodo(
+        parametros = {},
+        tipoRetorno = "",
+        descripcion = "Constructor: arma la UI y registra listeners.",
+        modificadores = {"public"},
+        esConstructor = true
+    )
     public DocGeneratorGUI() {
         setTitle("Generador de Documentación - Programación Visual");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -81,22 +106,25 @@ public class DocGeneratorGUI extends JFrame {
     }
 
     private void generate(ActionEvent e) {
-        String className = classNameField.getText().trim();
-        if (className.isEmpty()) {
+        String rawClassName = classNameField.getText().trim();
+        if (rawClassName.isEmpty()) {
             log("Error: Debe ingresar el nombre de la clase.");
             return;
         }
 
+        String className = rawClassName.contains(".") ? rawClassName : (DEFAULT_PACKAGE + "." + rawClassName);
+
         String tempSource = sourcePathField.getText().trim();
         if (tempSource.isEmpty()) {
-            tempSource = "src/" + className + ".java";
+            tempSource = "src/" + className.replace('.', '/') + ".java";
             log("Usando archivo fuente por defecto: " + tempSource);
         }
         final String sourceFile = tempSource;
 
         String tempOutput = outputPathField.getText().trim();
         if (tempOutput.isEmpty()) {
-            tempOutput = className + "_doc.md";
+            String simpleName = className.substring(className.lastIndexOf('.') + 1);
+            tempOutput = simpleName + "_doc.md";
             log("Usando archivo de salida por defecto: " + tempOutput);
         }
         final String outputFile = tempOutput;
@@ -109,6 +137,7 @@ public class DocGeneratorGUI extends JFrame {
             @Override
             protected Void doInBackground() throws Exception {
                 try {
+                    // Reflexión: cargar la clase por su nombre para inspeccionarla en Generator
                     Class<?> clazz = Class.forName(className);
                     Generator.generarMarkdownParaClase(clazz, sourceFile, outputFile);
                     publish("Documentación generada exitosamente: " + outputFile);
@@ -139,6 +168,12 @@ public class DocGeneratorGUI extends JFrame {
         logArea.setCaretPosition(logArea.getDocument().getLength());
     }
 
+    @InfoMetodo(
+        parametros = {"String[] args"},
+        tipoRetorno = "void",
+        descripcion = "Punto de entrada: lanza la GUI en el EDT.",
+        modificadores = {"public", "static"}
+    )
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new DocGeneratorGUI().setVisible(true));
     }
